@@ -7,10 +7,12 @@ public class OrbWeaverAgroState : IState
 
     private float shootInterval = 1.5f;
     private float timer;
+    private float lostSightTimer;
 
     public void Enter(EnemyAI enemy)
     {
         timer = shootInterval; // fire on first eligible frame
+        lostSightTimer = 0f;
     }
 
     public void Update(EnemyAI enemy)
@@ -24,12 +26,12 @@ public class OrbWeaverAgroState : IState
         // Close in until within attack range, then hold position
         if (dist > enemy.data.attackRange)
         {
-            enemy.agent.isStopped = false;
-            enemy.agent.SetDestination(enemy.player.position);
+            if (enemy.agent.enabled && enemy.agent.isOnNavMesh) enemy.agent.isStopped = false;
+            enemy.SafeSetDestination(enemy.player.position);
         }
         else
         {
-            enemy.agent.isStopped = true;
+            if (enemy.agent.enabled && enemy.agent.isOnNavMesh) enemy.agent.isStopped = true;
         }
 
         // Fire a web on interval while web stacks are not yet maxed
@@ -44,19 +46,28 @@ public class OrbWeaverAgroState : IState
         // Transition to pounce attack once the web threshold is reached
         if (enemy.webStack >= enemy.data.maxWebStacks)
         {
-            enemy.agent.isStopped = false;
+            if (enemy.agent.enabled && enemy.agent.isOnNavMesh) enemy.agent.isStopped = false;
             enemy.ChangeState(enemy.GetAttackState());
         }
     }
 
     public void Exit(EnemyAI enemy)
     {
-        enemy.agent.isStopped = false;
+        if (enemy.agent.enabled && enemy.agent.isOnNavMesh) enemy.agent.isStopped = false;
     }
 
     public void CheckTransitions(EnemyAI enemy, bool playerInSight, bool playerInAttack, float dist)
     {
-        // Transitions are handled in Update
+        if (!playerInSight && dist > enemy.data.viewDistance)
+        {
+            lostSightTimer += Time.deltaTime;
+            if (lostSightTimer > 3f)
+                enemy.ChangeState(new TransitionState(0.5f, new PatrolState()));
+        }
+        else
+        {
+            lostSightTimer = 0f;
+        }
     }
 
     private void ShootWeb(EnemyAI enemy)

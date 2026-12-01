@@ -44,8 +44,6 @@ public class SwarmAttackState : IState
 
     public void Update(EnemyAI enemy)
     {
-        if (_unit) _unit.TickFormation();
-
         if (_leaderCharging)
         {
             _leaderChargeTimer -= Time.deltaTime;

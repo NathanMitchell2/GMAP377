@@ -32,7 +32,7 @@ public class OrbWeaverAttackState : IState
         enemy.agent.speed = originalSpeed;
         enemy.agent.updateRotation = true;
         retreatTarget = Vector3.zero;
-        enemy.agent.isStopped = false;
+        if (enemy.agent.enabled && enemy.agent.isOnNavMesh) enemy.agent.isStopped = false;
     }
 
     public void CheckTransitions(EnemyAI enemy, bool playerInSight, bool playerInAttack, float dist)
@@ -45,6 +45,7 @@ public class OrbWeaverAttackState : IState
         yield return new WaitForSeconds(0.3f); // wind-up
 
         // Physics-driven pounce jump
+        enemy.isCharging     = true;
         enemy.agent.enabled  = false;
         enemy.rb.isKinematic = false;
 
@@ -55,34 +56,35 @@ public class OrbWeaverAttackState : IState
         RuntimeManager.PlayOneShot(PounceSound, Camera.main.transform.position);
         yield return new WaitForSeconds(0.8f);
 
-        enemy.isCharging = true;
+        enemy.isCharging = false;
 
         // Restore physics and agent
         enemy.rb.linearVelocity  = Vector3.zero;
         enemy.rb.angularVelocity = Vector3.zero;
         enemy.rb.isKinematic     = true;
-        enemy.agent.enabled      = true;
+        enemy.RestoreAgent();
 
         enemy.webStack = 0;
 
         // Retreat away from the player
         Vector3 retreatDir = (enemy.transform.position - enemy.player.position).normalized;
         retreatTarget = enemy.transform.position + retreatDir * enemy.data.retreatRange;
-        enemy.agent.isStopped = false;
-        enemy.agent.SetDestination(retreatTarget);
+        if (enemy.agent.enabled && enemy.agent.isOnNavMesh) enemy.agent.isStopped = false;
+        enemy.SafeSetDestination(retreatTarget);
 
-        while (enemy.agent.pathPending) yield return null;
-        while (enemy.agent.remainingDistance > enemy.agent.stoppingDistance) yield return null;
-
-        enemy.isCharging = false;
+        float retreatTimeout = 3f;
+        while (retreatTimeout > 0f && enemy.agent.enabled && enemy.agent.isOnNavMesh &&
+               (enemy.agent.pathPending || enemy.agent.remainingDistance > enemy.agent.stoppingDistance))
+        {
+            retreatTimeout -= Time.deltaTime;
+            yield return null;
+        }
         yield return new WaitForSeconds(0.1f);
         enemy.ChangeState(new OrbWeaverAgroState());
     }
 
-    /// <summary>
     /// Calculates the initial velocity for a parabolic jump from
     /// <paramref name="start"/> to <paramref name="end"/> over <paramref name="duration"/> seconds.
-    /// </summary>
     private Vector3 CalculateParabolicJump(Vector3 start, Vector3 end, float duration)
     {
         Vector3 disp  = end - start;

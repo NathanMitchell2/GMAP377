@@ -8,7 +8,7 @@ public class AcidSpitState : IState
 
     public void Enter(EnemyAI enemy)
     {
-        enemy.agent.SetDestination(enemy.transform.position);
+        enemy.StopAgent();
         enemy.isInCombat = true;
         enemy.ChangeStateCoroutine(SpitAtPlayer(enemy));
         RuntimeManager.PlayOneShot(SpitSound, Camera.main.transform.position);
@@ -58,10 +58,8 @@ public class AcidSpitState : IState
         enemy.ChangeState(new TransitionState(0.5f, new PatrolState()));
     }
 
-    /// <summary>
     /// Calculates the initial velocity needed to reach <paramref name="target"/> from
     /// <paramref name="start"/> under gravity using a parabolic arc.
-    /// </summary>
     public static Vector3 CalculateArcVelocity(Vector3 start, Vector3 target, float baseTime, float timePerUnit, float gravity)
     {
         Vector3 displacement   = target - start;

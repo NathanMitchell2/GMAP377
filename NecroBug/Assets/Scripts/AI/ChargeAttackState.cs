@@ -8,7 +8,7 @@ public class ChargeAttackState : IState
 
     public void Enter(EnemyAI enemy)
     {
-        enemy.agent.SetDestination(enemy.transform.position);
+        enemy.StopAgent();
         enemy.isCharging = true;
         enemy.isInCombat = true;
         enemy.ChangeStateCoroutine(ChargeAndSmash(enemy));
@@ -76,7 +76,7 @@ public class ChargeAttackState : IState
         enemy.rb.linearVelocity  = Vector3.zero;
         enemy.rb.angularVelocity = Vector3.zero;
         enemy.rb.isKinematic     = true;
-        enemy.agent.enabled      = true;
+        enemy.RestoreAgent();
 
         enemy.alreadyAttacked = true;
         enemy.Invoke(nameof(enemy.ResetAttack), enemy.data.timeBetweenAttacks);

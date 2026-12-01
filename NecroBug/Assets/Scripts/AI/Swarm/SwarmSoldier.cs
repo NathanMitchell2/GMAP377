@@ -32,28 +32,29 @@ public class SwarmSoldier : MonoBehaviour
         }
     }
 
-    public void MoveTo(Vector3 worldPos, float lerp)
+    public void MoveTo(Vector3 worldPos, float smoothTime, float maxSpeed)
     {
-        // Map lerp factor to SmoothDamp time; higher value = snappier movement.
-        float smoothTime = Mathf.Clamp01(1f / Mathf.Max(0.001f, lerp)) * 0.25f;
-
-        // Cap the max speed so they don't teleport if far away
-        float maxSpeed = Mathf.Lerp(6f, 24f, Mathf.Clamp01(lerp));
-
         transform.position = Vector3.SmoothDamp(
             transform.position,
             worldPos,
             ref _smoothVel,
-            smoothTime,
+            Mathf.Max(0.01f, smoothTime),
             maxSpeed,
             Time.deltaTime
         );
     }
 
-    public void Face(Vector3 forwardXZ)
+    public void FaceTravel(Vector3 queenPos)
     {
-        var look = Quaternion.LookRotation(forwardXZ, Vector3.up);
-        transform.rotation = Quaternion.Slerp(transform.rotation, look, Time.deltaTime * 8f);
+        Vector3 dir = _smoothVel; dir.y = 0f;
+        if (dir.sqrMagnitude < 0.25f)
+        {
+            dir = queenPos - transform.position; dir.y = 0f;
+        }
+        if (dir.sqrMagnitude < 0.0001f) return;
+
+        var look = Quaternion.LookRotation(dir.normalized, Vector3.up);
+        transform.rotation = Quaternion.Slerp(transform.rotation, look, Time.deltaTime * 5f);
     }
 
     public void StartDive(Vector3 playerPos, float chargeUp)

@@ -13,30 +13,30 @@ MonoBehaviour:
   m_Name: ED_OrbWeaver
   m_EditorClassIdentifier: 
   enemyType: 2
-  fieldOfView: 90
-  viewDistance: 20
+  fieldOfView: 120
+  viewDistance: 30
   visionObstacles:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 128
   whatIsGround:
     serializedVersion: 2
     m_Bits: 8
   whatIsPlayer:
     serializedVersion: 2
     m_Bits: 64
-  sightRange: 15
-  attackRange: 10
-  retreatRange: 6
-  walkPointRange: 10
-  idleDuration: 2
-  timeBetweenAttacks: 2
+  sightRange: 25
+  attackRange: 25
+  retreatRange: 15
+  walkPointRange: 25
+  idleDuration: 3
+  timeBetweenAttacks: 1
   chargeUpTime: 0.5
   damageCooldown: 0.5
-  maxPlayerSpeedCharge: 10
-  staminaDrainPerCharge: 20
-  staminaRecoverRate: 15
+  maxPlayerSpeedCharge: 0
+  staminaDrainPerCharge: 30
+  staminaRecoverRate: 10
   chargeDamage: 20
-  jumpForce: 15
+  jumpForce: 20
   acidProjectilePrefab: {fileID: 0}
   acidSpitForce: 20
   maxWebStacks: 3

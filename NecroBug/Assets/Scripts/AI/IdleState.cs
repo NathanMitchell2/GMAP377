@@ -8,7 +8,7 @@ public class IdleState : IState
     public void Enter(EnemyAI enemy)
     {
         idleTimer = 0f;
-        enemy.agent.SetDestination(enemy.transform.position);
+        enemy.StopAgent();
     }
 
     public void Update(EnemyAI enemy)

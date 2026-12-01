@@ -14,7 +14,7 @@ public class LaserSpiderAttackState : IState
 
     public void Enter(EnemyAI enemy)
     {
-        enemy.agent.SetDestination(enemy.transform.position);
+        enemy.StopAgent();
         enemy.isInCombat = true;
         enemy.ChangeStateCoroutine(ShootLaser(enemy));
     }

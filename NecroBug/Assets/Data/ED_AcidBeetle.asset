@@ -13,32 +13,32 @@ MonoBehaviour:
   m_Name: ED_AcidBeetle
   m_EditorClassIdentifier: 
   enemyType: 1
-  fieldOfView: 80
-  viewDistance: 22
+  fieldOfView: 120
+  viewDistance: 25
   visionObstacles:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 128
   whatIsGround:
     serializedVersion: 2
     m_Bits: 8
   whatIsPlayer:
     serializedVersion: 2
     m_Bits: 64
-  sightRange: 15
+  sightRange: 25
   attackRange: 15
-  retreatRange: 5
-  walkPointRange: 10
-  idleDuration: 2
+  retreatRange: 15
+  walkPointRange: 25
+  idleDuration: 3
   timeBetweenAttacks: 1
   chargeUpTime: 0.5
   damageCooldown: 0.5
   maxPlayerSpeedCharge: 10
-  staminaDrainPerCharge: 25
-  staminaRecoverRate: 8
+  staminaDrainPerCharge: 30
+  staminaRecoverRate: 10
   chargeDamage: 20
   jumpForce: 15
   acidProjectilePrefab: {fileID: 4671630421458197730, guid: 6a1a1f3b5ec7fdb48ba92c83b5bb4b84, type: 3}
-  acidSpitForce: 20
+  acidSpitForce: 10
   maxWebStacks: 3
   webProjectileSpeed: 20
   biteDamage: 15

@@ -15,7 +15,7 @@ public class TransitionState : IState
     public void Enter(EnemyAI enemy)
     {
         timer = 0f;
-        enemy.agent.SetDestination(enemy.transform.position); 
+        enemy.StopAgent(); 
     }
 
     public void Update(EnemyAI enemy)

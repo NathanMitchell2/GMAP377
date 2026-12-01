@@ -3,11 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>
 /// Core enemy brain. Drives a finite state machine and owns all runtime state.
 /// Tunable configuration lives in the assigned <see cref="EnemyData"/> ScriptableObject,
 /// keeping this component focused on behaviour rather than data.
-/// </summary>
 public class EnemyAI : MonoBehaviour
 {
     // ========== CONFIGURATION ==========
@@ -71,19 +69,41 @@ public class EnemyAI : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         rb = GetComponent<Rigidbody>();
-        lastPlayerPosition = player.position;
         patrolCenter = transform.position;
+        health = GetComponent<EnemyHealth>();
+    }
+
+    private void OnEnable()
+    {
+        if (health != null) health.Damaged += OnDamaged;
+    }
+
+    private void OnDisable()
+    {
+        if (health != null) health.Damaged -= OnDamaged;
     }
 
     private void Start()
     {
-        player = PlayerIdentifier.GetPlayer().transform.Find("Center");
+        var playerObj = PlayerIdentifier.GetPlayer();
+        if (playerObj != null)
+        {
+            Transform center = playerObj.transform.Find("Center");
+            player = center != null ? center : playerObj.transform;
+        }
+        if (player != null) lastPlayerPosition = player.position;
+
+        if (data != null && data.enemyType == EnemyType.Bee && GetComponent<SwarmUnit>() == null)
+            gameObject.AddComponent<SwarmUnit>().Bind(this);
+
         ChangeState(new PatrolState());
     }
 
     // ========= UPDATE LOOP =========
     private void Update()
     {
+        if (player == null || currentState == null) return;
+
         currentStateName = currentState?.GetType().Name ?? "null";
         RegenerateStamina();
 
@@ -113,7 +133,8 @@ public class EnemyAI : MonoBehaviour
             Vector3 end = player.position + Vector3.up * 1.5f;
             Vector3 rayDir = (end - start).normalized;
 
-            if (!Physics.SphereCast(start, 0.5f, rayDir, out RaycastHit hit, distanceToPlayer, data.visionObstacles))
+            int blockMask = data.visionObstacles & ~data.whatIsPlayer;
+            if (!Physics.SphereCast(start, 0.5f, rayDir, out RaycastHit hit, distanceToPlayer, blockMask, QueryTriggerInteraction.Ignore))
                 inView = true;
         }
 
@@ -121,6 +142,24 @@ public class EnemyAI : MonoBehaviour
         playerInAttackRange = distanceToPlayer <= data.attackRange;
 
         currentState.CheckTransitions(this, playerInSightRange, playerInAttackRange, distanceToPlayer);
+    }
+
+    private EnemyHealth health;
+
+    private void OnDamaged(int dmg)
+    {
+        if (player == null || data == null) return;
+        if (!(currentState is PatrolState || currentState is IdleState)) return;
+        if (data.enemyType == EnemyType.Bee) return;
+
+        Vector3 look = player.position;
+        look.y = transform.position.y;
+        transform.LookAt(look);
+
+        if (data.enemyType == EnemyType.OrbWeaver)
+            ChangeState(new TransitionState(0.2f, new OrbWeaverAgroState()));
+        else
+            ChangeState(new TransitionState(0.2f, new ChaseState()));
     }
 
     // ========= STATE MANAGEMENT =========
@@ -165,6 +204,7 @@ public class EnemyAI : MonoBehaviour
         if (Time.time - lastHitTime < data.damageCooldown) return;
         if (other.gameObject.CompareTag("Player") && isCharging)
         {
+            lastHitTime = Time.time;
             var list = new List<GameObject> { other.collider.gameObject };
             GetComponent<DamageObject>().Damage(DamageObject.GetPlayerHealths(list));
         }
@@ -200,15 +240,44 @@ public class EnemyAI : MonoBehaviour
     // ========= RESET AI =========
     public void ResetAI()
     {
+        StopAllCoroutines();
+        CancelInvoke();
+        if (rb != null && !rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+
         alreadyAttacked = false;
         isCharging = false;
         isInCombat = false;
         walkPointSet = false;
         stamina = 100f;
         attackCooldown = 0f;
-        agent.enabled = true;
         rb.isKinematic = true;
+        RestoreAgent();
+        if (player == null) return;
         ChangeState(new PatrolState());
+    }
+
+    public void StopAgent()
+    {
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
+            agent.SetDestination(transform.position);
+    }
+
+    public void SafeSetDestination(Vector3 target)
+    {
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
+            agent.SetDestination(target);
+    }
+
+    public void RestoreAgent()
+    {
+        if (agent == null) return;
+        agent.enabled = true;
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+            agent.Warp(hit.position);
     }
 
     public void SetAgentEnabled(bool on)

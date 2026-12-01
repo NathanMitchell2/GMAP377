@@ -108,13 +108,14 @@ public class PatrolState : IState
             float randomZ = Random.Range(-enemy.data.walkPointRange, enemy.data.walkPointRange);
             float randomX = Random.Range(-enemy.data.walkPointRange, enemy.data.walkPointRange);
 
+            float offset = enemy.agent != null ? enemy.agent.baseOffset : 0f;
             Vector3 candidate = new Vector3(
                 enemy.patrolCenter.x + randomX,
-                enemy.patrolCenter.y,
+                enemy.patrolCenter.y - offset,
                 enemy.patrolCenter.z + randomZ
             );
 
-            if (NavMesh.SamplePosition(candidate, out var hit, 3.0f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(candidate, out var hit, 3.0f + offset, NavMesh.AllAreas))
             {
                 var path = new NavMeshPath();
                 if (enemy.agent.CalculatePath(hit.position, path) && path.status == NavMeshPathStatus.PathComplete)

@@ -6,7 +6,7 @@ public class ChaseState : IState
 
     public void Update(EnemyAI enemy)
     {
-        enemy.agent.SetDestination(enemy.player.position);
+        enemy.SafeSetDestination(enemy.player.position);
     }
 
     public void Exit(EnemyAI enemy) { }
